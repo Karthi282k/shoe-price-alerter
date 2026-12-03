@@ -119,7 +119,12 @@ public class ShoppingPluginClient {
             Double reviewsNum = extractNumberField(obj, "reviews");
             Integer reviews = reviewsNum != null ? reviewsNum.intValue() : null;
 
-            items.add(new ShoeItem(productId, title, source, price, oldPrice, link, tag, rating, reviews));
+           String catalogId = extractStringField(obj, "catalog_id");
+            String immersiveToken = extractStringField(obj, "immersive_product_page_token");
+
+            items.add(new ShoeItem(
+                    productId, title, source, price, oldPrice, link, tag, rating, reviews, catalogId, immersiveToken
+            ));
         }
 
         return items;
@@ -235,10 +240,66 @@ public class ShoppingPluginClient {
 
     private static String unescapeJson(String s) {
         if (s == null) return null;
-        return s.replace("\\/", "/")
+        return s.replace("\\u0026", "&")
+                .replace("\\u003d", "=")
+                .replace("\\/", "/")
                 .replace("\\\"", "\"")
                 .replace("\\n", "\n")
                 .replace("\\r", "")
                 .replace("\\t", "\t");
+    }
+    public String resolveDirectStoreUrl(String catalogId, String immersiveToken, String productId, String query, String preferredSource) {
+        try {
+            StringBuilder url = new StringBuilder("https://api.scrape.do/plugin/google/shopping/product")
+                    .append("?token=").append(enc(token))
+                    .append("&google_domain=").append(enc(googleDomain))
+                    .append("&hl=").append(enc(hl))
+                    .append("&gl=").append(enc(gl));
+
+            if (catalogId != null && !catalogId.isBlank()) {
+                url.append("&catalog_id=").append(enc(catalogId));
+            } else if (immersiveToken != null && !immersiveToken.isBlank()) {
+                url.append("&immersive_product_page_token=").append(enc(immersiveToken));
+            } else if (productId != null && !productId.isBlank()) {
+                url.append("&product_id=").append(enc(productId));
+            } else {
+                return null;
+            }
+
+            if (query != null && !query.isBlank()) {
+                url.append("&q=").append(enc(query));
+            }
+
+            HttpRequest request = HttpRequest.newBuilder(URI.create(url.toString()))
+                    .timeout(Duration.ofSeconds(30))
+                    .GET()
+                    .build();
+
+            HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                return null;
+            }
+
+            // Look for seller objects with "link": "https://..." (excluding google.com links)
+            Pattern p = Pattern.compile("\"link\"\\s*:\\s*\"(https?:\\\\/\\\\/[^\"\\\\]+)\"");
+            Matcher m = p.matcher(response.body());
+            String firstNonGoogleLink = null;
+            while (m.find()) {
+                String candidate = unescapeJson(m.group(1));
+                if (candidate == null || candidate.contains("google.com")) continue;
+                if (firstNonGoogleLink == null) {
+                    firstNonGoogleLink = candidate;
+                }
+                if (preferredSource != null && !preferredSource.isBlank()) {
+                    String hostHint = preferredSource.toLowerCase().replaceAll("[^a-z0-9]", "");
+                    if (!hostHint.isEmpty() && candidate.toLowerCase().replaceAll("[^a-z0-9]", "").contains(hostHint)) {
+                        return candidate;
+                    }
+                }
+            }
+            return firstNonGoogleLink;
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

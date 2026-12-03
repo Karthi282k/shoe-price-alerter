@@ -9,7 +9,9 @@ public record ShoeItem(
         String link,
         String tag,
         Double rating,
-        Integer reviews
+        Integer reviews,
+        String catalogId,
+        String immersiveToken
 ) {
     public double discountPercentFromOldPrice() {
         if (oldPrice == null || oldPrice <= 0 || price <= 0 || price >= oldPrice) {

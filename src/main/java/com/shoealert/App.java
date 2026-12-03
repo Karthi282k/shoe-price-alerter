@@ -79,7 +79,22 @@ public class App {
                     Optional<DealAlert> alertOpt = evaluator.evaluate(item, prevPrice, lastAlerted, items);
                     boolean alerted = false;
                     if (alertOpt.isPresent()) {
-                        tgHolder[0].sendDealAlert(alertOpt.get());
+                        DealAlert alert = alertOpt.get();
+                        String directUrl = client.resolveDirectStoreUrl(
+                                item.catalogId(),
+                                item.immersiveToken(),
+                                item.id(),
+                                query,
+                                item.source()
+                        );
+                        if (directUrl != null && !directUrl.isBlank()) {
+                            ShoeItem updatedItem = new ShoeItem(
+                                    item.id(), item.title(), item.source(), item.price(), item.oldPrice(),
+                                    directUrl, item.tag(), item.rating(), item.reviews(), item.catalogId(), item.immersiveToken()
+                            );
+                            alert = new DealAlert(updatedItem, alert.matchedBrand(), alert.dropPercent(), alert.reason(), alert.similarDeals());
+                        }
+                        tgHolder[0].sendDealAlert(alert);
                         alerted = true;
                     }
                     store.recordObservation(item.id(), item.price(), alerted);
