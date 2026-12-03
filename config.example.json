@@ -1,0 +1,18 @@
+{
+  "scrapeDoToken": "YOUR_SCRAPEDO_TOKEN",
+  "telegramBotToken": "YOUR_TELEGRAM_BOT_TOKEN",
+  "telegramChatId": "YOUR_TELEGRAM_CHAT_ID",
+  "query": "shoes",
+  "googleDomain": "google.co.in",
+  "hl": "en",
+  "gl": "in",
+  "location": "Mysuru,Karnataka,India",
+  "onSale": false,
+  "maxPrice": 0,
+  "targetBrands": ["nike", "adidas", "asics", "puma", "new balance"],
+  "minDropPercent": 20.0,
+  "maxDealPrice": 0.0,
+  "pollIntervalMinutes": 15,
+  "enabledByDefault": true,
+  "maxSimilarDeals": 3
+}
