@@ -56,10 +56,15 @@ public class DealEvaluator {
         double dropFromOld = item.discountPercentFromOldPrice();
         double effectiveDrop = Math.max(dropFromPrev, dropFromOld);
 
-        boolean meetsDropRule = minDropPercent > 0 && effectiveDrop >= minDropPercent;
+        boolean meetsDropRule = minDropPercent == 0 || (minDropPercent > 0 && effectiveDrop >= minDropPercent);
         boolean meetsPriceCap = maxDealPrice > 0 && item.price() <= maxDealPrice;
 
         if (!meetsDropRule && !meetsPriceCap) {
+            return Optional.empty();
+        }
+
+        // Allow alert when minDropPercent is 0 for testing; otherwise require lower price than last alert
+        if (minDropPercent > 0 && lastAlertedPrice != null && item.price() >= lastAlertedPrice) {
             return Optional.empty();
         }
 
