@@ -10,7 +10,6 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.function.Consumer;
-import java.util.function.Runnable;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
